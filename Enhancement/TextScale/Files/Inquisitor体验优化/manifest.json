@@ -1,0 +1,20 @@
+{
+  "version": "1.6",
+  "runtime_version": "1.6",
+  "exe_sha256": "88854166fe459cb1937b075604d906c88c3e1109d7b87fb17cb494939c7a9276",
+  "chinese_sha256": [
+    "3164493a2bb1ce571709d86f3fc438c61ec47b06629436fc90851f448b55b2e2",
+    "40cf7ebe93b5ac0bc8737981b92f852c5ca4b87c89b7b39eec8c0d9a9b97cc13"
+  ],
+  "legacy": {
+    "04_enhancement_font.dat": [
+      "028a5b7b718dfa9debe264d1349ceee1aab492e547edcacba05ca50301776a2f",
+      "6a1c1955504bd419e645b50a2ad890c4de8c331662f42f38a0557d0840619adb",
+      "7ad636330a95e256e379466e487a6348c0ea83982166106c1dfde29dabeab110",
+      "45db7dd37d3e7d6ecbbf6c24ef17e789bf0fab09e3ef954a267e2047e02449ef"
+    ],
+    "04_enhancement_font125.dat": [
+      "028a5b7b718dfa9debe264d1349ceee1aab492e547edcacba05ca50301776a2f"
+    ]
+  }
+}

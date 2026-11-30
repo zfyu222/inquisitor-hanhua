@@ -1,0 +1,20 @@
+{
+  "archive": "Inquisitor_\u4f53\u9a8c\u4f18\u53161.6.zip",
+  "sha256": "d7e0dee6d348624e3cc76c7913c43550760f5841cb9c412fec3337bf5c90b30e",
+  "installed_test_hashes": {
+    "1.0:100:20": "cd9f81764aaf0a77d263a2066b96c2b4ffd73b107d5ee3b4635a0ddabda86bed",
+    "1.0:200:20": "33b08da620f9d162b4200da27ee17793439f44607713caf752048c7db7bf7fee",
+    "1.0:241:13": "600dcc61feb97d471140e0a06142350951af543d5d510152619182bf42024f85",
+    "1.0:300:100": "9d71ae2c0b5d95f248005962330e33323b2c8a6198a6e9eee7fbbddb90b30675",
+    "1.1:100:20": "cd9f81764aaf0a77d263a2066b96c2b4ffd73b107d5ee3b4635a0ddabda86bed",
+    "1.1:200:20": "33b08da620f9d162b4200da27ee17793439f44607713caf752048c7db7bf7fee",
+    "1.1:241:13": "600dcc61feb97d471140e0a06142350951af543d5d510152619182bf42024f85",
+    "1.1:300:100": "9d71ae2c0b5d95f248005962330e33323b2c8a6198a6e9eee7fbbddb90b30675"
+  },
+  "migration_from_1_3_checked": true,
+  "rollback_and_retry_checked": true,
+  "migration_from_1_5_checked": true,
+  "installation_status_replay": "passed",
+  "x86_replay": "passed",
+  "runtime_visual_check": "pending"
+}
