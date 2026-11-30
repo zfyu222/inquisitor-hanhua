@@ -1,4 +1,5 @@
 """Build the settings panel, link its x86 code, and replay an isolated upgrade."""
+import base64
 import hashlib
 import json
 import os
@@ -11,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-NAME = 'Inquisitor_体验优化1.6.zip'
+NAME = 'Inquisitor_体验优化1.7.zip'
 TOOL_DIR = 'Inquisitor体验优化'
 SETTINGS = f'{TOOL_DIR}/Settings.ps1'
 MANIFEST = f'{TOOL_DIR}/manifest.json'
@@ -92,6 +93,23 @@ def verify_status(root, state, percent=100, step=20):
     assert actual == {'state': state, 'percent': percent, 'step': step}, actual
 
 
+def verify_panel(path):
+    # Construct the form without showing it or processing desktop input.
+    script = f"""
+    $ErrorActionPreference = 'Stop'
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $type = [Reflection.Assembly]::LoadFrom('{str(path).replace("'", "''")}').GetType('SettingsPanel', $true)
+    $form = [Activator]::CreateInstance($type, $true)
+    try {{ @($form.Controls | ForEach-Object {{ $_.Text }}) | ConvertTo-Json -Compress }}
+    finally {{ $form.Dispose() }}
+    """
+    encoded = base64.b64encode(script.encode('utf-16-le')).decode('ascii')
+    output = subprocess.check_output(['powershell.exe', '-NoProfile', '-STA', '-EncodedCommand', encoded])
+    labels = json.loads(output.decode('utf-8'))
+    assert {'安装补丁', '卸载补丁', '恢复默认'}.issubset(labels)
+    assert any('F10 缩小' in label and 'F11 放大' in label for label in labels)
+
+
 def verify_exe(stock, installed, symbols, sections, percent, step):
     import pefile
 
@@ -138,6 +156,7 @@ def check_install(work, package, manifest, symbols, sections):
             expected, name = line.split('  ', 1)
             assert sha(archive.read(name)) == expected
         archive.extractall(root)
+    verify_panel(root / PANEL)
     game = root / 'Game'
     game.mkdir()
     verify_status(root, 'missing_game')
@@ -169,12 +188,19 @@ def check_install(work, package, manifest, symbols, sections):
         assert sha(exe.read_bytes()) == results[f'{version}:300:100']
         run_settings(root, 'apply', 200)
         assert sha(exe.read_bytes()) == results[f'{version}:200:20']
+        run_settings(root, 'defaults', 300, 60)
+        verify_status(root, 'installed')
+        assert sha(exe.read_bytes()) == results[f'{version}:100:20']
+        run_settings(root, 'apply', 200)
         run_settings(root, 'restore')
         assert exe.read_bytes() == stock and chinese.read_bytes() == data
         verify_status(root, 'not_installed', 200, 20)
         overlay.write_bytes(b'unrecognized font overlay')
         verify_status(root, 'unknown', 200, 20)
         overlay.unlink()
+        run_settings(root, 'defaults')
+        verify_status(root, 'not_installed')
+        assert exe.read_bytes() == stock
     previous = PROJECT / 'Dispatch/Inquisitor_体验优化1.3.zip'
     if previous.is_file():
         old = work / 'v13'
@@ -225,6 +251,7 @@ def main():
                   'migration_from_1_3_checked': migration, 'rollback_and_retry_checked': True,
                   'migration_from_1_5_checked': runtime_migration,
                   'installation_status_replay': 'passed',
+                  'panel_controls_and_defaults_replay': 'passed',
                   'x86_replay': 'passed', 'runtime_visual_check': 'pending'}
         (HERE / 'build_report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
         print(json.dumps(report, indent=2))

@@ -15,7 +15,8 @@ internal sealed class SettingsPanel : Form
     private readonly Label status = new Label();
     private readonly Label message = new Label();
     private readonly Button apply = new Button();
-    private readonly Button restore = new Button();
+    private readonly Button defaults = new Button();
+    private readonly Button uninstall = new Button();
     private readonly string root = AppDomain.CurrentDomain.BaseDirectory;
     private bool busy;
     private string patchState;
@@ -33,42 +34,51 @@ internal sealed class SettingsPanel : Form
         Text = "Inquisitor 体验优化";
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Microsoft YaHei UI", 10);
-        ClientSize = new Size(398, 286);
+        ClientSize = new Size(434, 302);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
 
         status.Location = new Point(24, 20);
-        status.Size = new Size(350, 26);
+        status.Size = new Size(386, 26);
         status.Text = "正在检查安装状态…";
         var label = new Label { Text = "启动字号（倍）", AutoSize = true, Location = new Point(24, 62) };
         var stepLabel = new Label { Text = "每次调整（倍）", AutoSize = true, Location = new Point(24, 103) };
-        scale.Location = new Point(228, 59);
+        scale.Location = new Point(267, 59);
         scale.Width = 143;
         scale.DecimalPlaces = 2;
         scale.Minimum = 1;
         scale.Maximum = 3;
         scale.Increment = 0.05m;
         scale.Value = 1m;
-        step.Location = new Point(228, 100);
+        step.Location = new Point(267, 100);
         step.Width = 143;
         step.DecimalPlaces = 2;
         step.Minimum = 0.01m;
         step.Maximum = 1m;
         step.Increment = 0.01m;
         step.Value = 0.20m;
-        message.Location = new Point(24, 146);
-        message.Size = new Size(350, 70);
-        message.Text = "请退出游戏后安装或卸载。\r\n已安装时可点击「安装补丁」应用新设置。";
-        apply.SetBounds(24, 226, 163, 35);
+        var shortcuts = new Label
+        {
+            Text = "游戏内实时调字号    F10 缩小    F11 放大",
+            Location = new Point(24, 145),
+            Size = new Size(386, 26)
+        };
+        message.Location = new Point(24, 178);
+        message.Size = new Size(386, 64);
+        message.Text = "请退出游戏后修改设置、安装或卸载。";
+        apply.SetBounds(24, 248, 122, 35);
         apply.Text = "安装补丁";
-        restore.SetBounds(208, 226, 163, 35);
-        restore.Text = "卸载补丁";
-        apply.Click += async delegate { await ChangeScale((int)(scale.Value * 100), (int)(step.Value * 100), false); };
-        restore.Click += async delegate { await ChangeScale(100, 20, true); };
+        defaults.SetBounds(156, 248, 122, 35);
+        defaults.Text = "恢复默认";
+        uninstall.SetBounds(288, 248, 122, 35);
+        uninstall.Text = "卸载补丁";
+        apply.Click += async delegate { await ChangeScale("apply", (int)(scale.Value * 100), (int)(step.Value * 100)); };
+        defaults.Click += async delegate { await ChangeScale("defaults", 100, 20); };
+        uninstall.Click += async delegate { await ChangeScale("restore", 100, 20); };
         Shown += async delegate { await RefreshStatusOnOpen(); };
         AcceptButton = apply;
-        Controls.AddRange(new Control[] { status, label, scale, stepLabel, step, message, apply, restore });
+        Controls.AddRange(new Control[] { status, label, scale, stepLabel, step, shortcuts, message, apply, defaults, uninstall });
     }
 
     private sealed class Selection
@@ -83,7 +93,8 @@ internal sealed class SettingsPanel : Form
     {
         busy = value;
         scale.Enabled = step.Enabled = apply.Enabled = !value && patchState != "missing_game";
-        restore.Enabled = apply.Enabled && patchState != "not_installed";
+        defaults.Enabled = apply.Enabled;
+        uninstall.Enabled = apply.Enabled && patchState != "not_installed";
         UseWaitCursor = value;
     }
 
@@ -92,6 +103,7 @@ internal sealed class SettingsPanel : Form
         var result = await Task.Run(() => new JavaScriptSerializer().Deserialize<Selection>(
             RunInstaller("status", 100, 20)));
         patchState = result.state;
+        apply.Text = patchState == "installed" ? "应用设置" : "安装补丁";
         if (loadPreferences)
         {
             scale.Value = result.percent / 100m;
@@ -123,16 +135,20 @@ internal sealed class SettingsPanel : Form
         finally { SetBusy(false); }
     }
 
-    private async Task ChangeScale(int value, int increment, bool reset)
+    private async Task ChangeScale(string action, int value, int increment)
     {
         SetBusy(true);
         bool changed = false;
         try
         {
-            await Task.Run(() => RunInstaller(reset ? "restore" : "apply", value, increment));
+            await Task.Run(() => RunInstaller(action, value, increment));
             changed = true;
-            message.Text = reset ? "已卸载体验优化，保留主汉化和字号偏好。" :
-                "已安装。启动游戏后按 F10 缩小，按 F11 放大。";
+            switch (action)
+            {
+                case "restore": message.Text = "已卸载体验优化，保留主汉化和字号偏好。"; break;
+                case "defaults": message.Text = "已恢复默认：启动字号 1.00 倍，步长 0.20 倍。"; break;
+                default: message.Text = "设置已应用。"; break;
+            }
         }
         catch (Exception error) { message.Text = error.Message; }
         try { await RefreshStatus(changed); }

@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet('apply','restore','status')][string]$Action = 'apply',
+    [ValidateSet('apply','restore','status','defaults')][string]$Action = 'apply',
     [ValidateRange(100,300)][int]$Percent = 200,
     [ValidateRange(1,100)][int]$Step = 20,
     [string]$GameRoot
@@ -120,10 +120,14 @@ function Set-TextScale([int]$Value) {
                 [pscustomobject]@{ Path = $path; Hash = $hash; Name = $item.Name }
             }
         }
+        if ($Action -eq 'defaults' -and $currentExe -eq $manifest.exe_sha256 -and !$current -and !$legacy) {
+            Save-Selection @{percent=100; step=20}
+            return
+        }
         $exeBackup = Join-Path $stateDir 'Inquisitor.exe.original'
         $exeTemp = Join-Path $game ([IO.Path]::GetRandomFileName())
         try {
-            if ($Action -eq 'apply' -or $currentExe -ne $manifest.exe_sha256) {
+            if ($Action -ne 'restore' -or $currentExe -ne $manifest.exe_sha256) {
                 if (![IO.File]::Exists($exeBackup) -and $currentExe -eq $manifest.exe_sha256) {
                     [IO.File]::Copy($exe, $exeTemp)
                     if ((Get-Digest $exeTemp) -ne $manifest.exe_sha256) { throw '原始执行文件备份校验失败。' }
@@ -191,7 +195,8 @@ try {
         Get-PatchStatus | ConvertTo-Json -Compress
         return
     }
-    if ($Action -eq 'restore') { $Percent = 100 }
+    if ($Action -in @('restore','defaults')) { $Percent = 100 }
+    if ($Action -eq 'defaults') { $Step = 20 }
     Set-TextScale $Percent
     Write-Output "Text scale: ${Percent}%"
 } catch {

@@ -112,9 +112,9 @@
 
 ## 对外发布
 
-### 体验优化补丁 v1.6
+### 体验优化补丁 v1.7
 
-- 支持 Steam Windows Build 6307888，搭配子非鱼汉化 v1.0 或 v1.1。可在游戏内实时放大或缩小文字，设置面板提供字号、步长、安装状态和卸载。
+- 支持 Steam Windows Build 6307888，搭配子非鱼汉化 v1.0 或 v1.1。可在游戏内实时放大或缩小文字，设置面板显示快捷键和安装状态，并提供字号设置、恢复默认与卸载。
 - 工程包含 WinForms 面板、x86 字号逻辑、安装脚本和离线回放。构建需要 Steam 原版可执行文件及两版主汉化 ZIP，完整命令和依赖见 [体验优化工程](Enhancement/TextScale/README.md)。
 - [主汉化与独立补丁发布页](https://github.com/zfyu222/inquisitor-hanhua/releases/tag/v1.1)
 
