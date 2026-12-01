@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parents[1]
-NAME = 'Inquisitor_体验优化1.7.zip'
+NAME = 'Inquisitor_体验优化1.8.zip'
 TOOL_DIR = 'Inquisitor体验优化'
 SETTINGS = f'{TOOL_DIR}/Settings.ps1'
 MANIFEST = f'{TOOL_DIR}/manifest.json'
@@ -100,14 +100,22 @@ def verify_panel(path):
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
     $type = [Reflection.Assembly]::LoadFrom('{str(path).replace("'", "''")}').GetType('SettingsPanel', $true)
     $form = [Activator]::CreateInstance($type, $true)
-    try {{ @($form.Controls | ForEach-Object {{ $_.Text }}) | ConvertTo-Json -Compress }}
+    try {{
+        $before = @($form.Controls | ForEach-Object {{ $_.Text }})
+        $step = $type.GetField('step', 'Instance,NonPublic').GetValue($form)
+        $step.Value = [decimal]0.35
+        @{{ initial = $before; updated = @($form.Controls | ForEach-Object {{ $_.Text }}) }} | ConvertTo-Json -Compress
+    }}
     finally {{ $form.Dispose() }}
     """
     encoded = base64.b64encode(script.encode('utf-16-le')).decode('ascii')
     output = subprocess.check_output(['powershell.exe', '-NoProfile', '-STA', '-EncodedCommand', encoded])
     labels = json.loads(output.decode('utf-8'))
-    assert {'安装补丁', '卸载补丁', '恢复默认'}.issubset(labels)
-    assert any('F10 缩小' in label and 'F11 放大' in label for label in labels)
+    assert {'安装补丁', '卸载补丁', '恢复默认'}.issubset(labels['initial'])
+    for state, increment in (('initial', '0.2'), ('updated', '0.35')):
+        note, = (label for label in labels[state] if label.startswith('重要说明'))
+        assert f'F11 放大 {increment} 倍' in note and f'F10 缩小 {increment} 倍' in note
+        assert '可以按多次' in note and '对话框文字大小都会实时刷新' in note
 
 
 def verify_exe(stock, installed, symbols, sections, percent, step):

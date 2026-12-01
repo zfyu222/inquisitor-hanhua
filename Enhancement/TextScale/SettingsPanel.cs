@@ -34,7 +34,7 @@ internal sealed class SettingsPanel : Form
         Text = "Inquisitor 体验优化";
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font("Microsoft YaHei UI", 10);
-        ClientSize = new Size(434, 302);
+        ClientSize = new Size(434, 354);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -60,18 +60,26 @@ internal sealed class SettingsPanel : Form
         step.Value = 0.20m;
         var shortcuts = new Label
         {
-            Text = "游戏内实时调字号    F10 缩小    F11 放大",
             Location = new Point(24, 145),
-            Size = new Size(386, 26)
+            Size = new Size(386, 78)
         };
-        message.Location = new Point(24, 178);
+        Action updateShortcuts = () =>
+        {
+            string increment = step.Value.ToString("0.##", CultureInfo.InvariantCulture);
+            shortcuts.Text = "重要说明\r\n" +
+                "游戏中，按一下 F11 放大 " + increment + " 倍，按一下 F10 缩小 " + increment + " 倍。\r\n" +
+                "可以按多次，每按一次，对话框文字大小都会实时刷新。";
+        };
+        step.ValueChanged += delegate { updateShortcuts(); };
+        updateShortcuts();
+        message.Location = new Point(24, 230);
         message.Size = new Size(386, 64);
         message.Text = "请退出游戏后修改设置、安装或卸载。";
-        apply.SetBounds(24, 248, 122, 35);
+        apply.SetBounds(24, 300, 122, 35);
         apply.Text = "安装补丁";
-        defaults.SetBounds(156, 248, 122, 35);
+        defaults.SetBounds(156, 300, 122, 35);
         defaults.Text = "恢复默认";
-        uninstall.SetBounds(288, 248, 122, 35);
+        uninstall.SetBounds(288, 300, 122, 35);
         uninstall.Text = "卸载补丁";
         apply.Click += async delegate { await ChangeScale("apply", (int)(scale.Value * 100), (int)(step.Value * 100)); };
         defaults.Click += async delegate { await ChangeScale("defaults", 100, 20); };
